@@ -131,8 +131,9 @@ main,footer{max-width:1180px;margin:0 auto}
   border-right:1px solid var(--line-soft);
   border-bottom:1px solid var(--line-soft);
 }
-.comparison th:last-child,.comparison td:last-child{border-right:0}
-.comparison tr:last-child td{border-bottom:0}
+/* Keep the grid boundary even when a row contains a merged third-column cell. */
+.comparison th:last-child,.comparison td:last-child{border-right:1px solid rgba(255,255,255,.13)}
+.comparison tr:last-child td{border-bottom:1px solid rgba(255,255,255,.10)}
 .comparison th{
   position:sticky; top:0;
   background:rgba(17,17,17,.72);
@@ -288,3 +289,10 @@ footer{padding:18px 20px calc(22px + env(safe-area-inset-bottom))}
  .plan-nav{display:none}
 }
 @media(max-width:360px){.plan-title{font-size:19px}.comparison th,.comparison td{padding:13px 12px}.plan-price{font-size:30px}}
+
+/* The third column has a real outer edge; rowspan must not erase the
+   separator between Light and Home in the following physical rows. */
+.comparison .home-training-cell{border-right:1px solid rgba(255,255,255,.13);border-bottom:1px solid rgba(255,255,255,.10)}
+/* On phones the three visible navigation buttons already name the plans.
+   On desktop the navigation is hidden, so the table headings remain. */
+@media(max-width:899px){.comparison .plan-title{display:none}}
