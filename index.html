@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#090909">
   <meta name="description" content="Gurina Team — проект, который включает в себя индивидуальную работу.">
   <title>Gurina Team</title>
-  <link rel="stylesheet" href="styles.css?v=4">
+  <link rel="stylesheet" href="styles.css?v=5">
   <link rel="preload" as="image" href="assets/gurina-background.webp?v=18">
 </head>
 <body>
@@ -41,6 +41,10 @@
       <div class="comparison-wrap">
         <div class="comparison" id="comparison" tabindex="0" aria-label="Сравнение тарифов. Свайпайте вправо и влево.">
         </div>
+        <button type="button" class="plan-disclosure" id="toggle-plan-details" aria-controls="plan-conditions" aria-expanded="false">
+          <span id="toggle-plan-label">Подробнее о тарифах</span>
+          <span class="plan-disclosure-chevron" aria-hidden="true"></span>
+        </button>
       </div>
       <a class="enrollment" id="manager-link" aria-disabled="true">Записаться на сопровождение</a>
     </section>
@@ -64,6 +68,6 @@
     </div>
   </aside>
 
-  <script src="app.js?v=3" defer></script>
+  <script src="app.js?v=5" defer></script>
 </body>
 </html>
