@@ -78,112 +78,248 @@ const el = (tag, cls, text) => {
   return node;
 };
 
-// Keep current prices, exact approved feature order and exclusions.
-const orders = [[7,0,3,1,2,6,5,8,9,10],[10,3,6,0,2,1,5,4,7,8,9],[8,0,3,1,2,4,5,6,7]];
-const previews = ['ежедневная обратная связь','обратная связь 2 раза в неделю','групповые онлайн тренировки'];
-const showEarly = config.earlyBooking;
-document.querySelector('#offer-info').hidden = !showEarly;
-function feature(text, included = true) {
-  const line = el('li', 'feature' + (included ? '' : ' excluded'));
-  const mark = el('span', 'mark', included ? '✓' : '✕');
-  mark.setAttribute('aria-label', included ? 'Входит' : 'Не входит');
-  line.append(mark, el('span', 'feature-text', text));
-  return line;
-}
-function buildFeatures(index) {
-  const plan = plans[index];
-  const list = el('ul', 'plan-features');
-  if (plan.highlight) list.append(feature(plan.highlight));
-  for (const i of orders[index]) list.append(feature(plan.items[i]));
-  for (const text of plan.no || []) list.append(feature(text, false));
-  return list;
-}
-function priceBlock(plan) {
-  const price = el('span', 'plan-card-pricing');
-  if (showEarly && plan.early) {
-    const regular = el('s', 'plan-regular-amount', plan.price);
-    regular.setAttribute('aria-label', 'Основная стоимость ' + plan.price);
-    price.append(regular, el('strong', 'plan-price', plan.early));
-  } else price.append(el('strong', 'plan-price', plan.price));
-  return price;
-}
-function disclosure(index, withPrice) {
-  const plan = plans[index];
-  const card = el('details', withPrice ? 'tariff-disclosure' : 'detail-disclosure');
-  const summary = el('summary', 'tariff-summary' + (withPrice ? ' has-price' : ''));
-  const copy = el('span', 'plan-card-copy');
-  copy.append(el('span', 'plan-card-title', plan.title));
-  if (withPrice) copy.append(el('span', 'plan-card-preview', previews[index]));
-  summary.append(copy);
-  if (withPrice) summary.append(priceBlock(plan));
-  const status = el('span', 'disclosure-status');
-  const label = el('span', 'disclosure-label', 'Условия сопровождения');
-  const arrow = el('span', 'disclosure-chevron');
-  arrow.setAttribute('aria-hidden', 'true');
-  status.append(label, arrow);
-  summary.append(status);
-  card.append(summary, buildFeatures(index));
-  card.addEventListener('toggle', () => {
-    label.textContent = card.open ? 'Свернуть условия' : 'Условия сопровождения';
-  });
-  return card;
-}
-const target = document.querySelector('#plan-comparison');
-const table = el('table', 'compact-comparison');
-table.setAttribute('aria-label', 'Сравнение основных условий трёх тарифов');
+// Full-length original comparison. Important coaching terms first; shared
+// extras below. Index 4 of Full is the duplicate intentionally removed by the client.
+const track = document.querySelector('#plan-track');
+const table = el('table', 'plan-table');
+table.setAttribute('aria-label', 'Сравнение трёх тарифов');
 const head = el('thead');
 const headRow = el('tr');
-const corner = el('th', 'comparison-corner', 'Условия');
-corner.scope = 'col';
-headRow.append(corner);
-const shortNames = ['Полное','Лайт','Я дома'];
-for (const [index, plan] of plans.entries()) {
-  const cell = el('th');
-  cell.scope = 'col';
-  cell.setAttribute('aria-label', plan.title);
-  cell.append(el('span', 'comparison-name', shortNames[index]), priceBlock(plan));
-  headRow.append(cell);
+for (const plan of plans) {
+  const th = el('th', 'plan-heading');
+  th.scope = 'col';
+  th.setAttribute('aria-label', plan.title);
+  th.append(el('div', 'plan-column-name', plan.title));
+  if (config.earlyBooking && plan.early) {
+    const regular = el('div', 'plan-regular');
+    regular.append(
+      el('span', 'plan-regular-label', 'Основная стоимость'),
+      el('s', 'plan-regular-amount', plan.price)
+    );
+    th.append(regular,
+      el('div', 'plan-early-label', 'Предварительная запись'),
+      el('div', 'plan-price plan-price-early', plan.early),
+      el('p', 'plan-offer-duration', 'Предложение действует всего месяц.'));
+  } else {
+    th.append(el('div', 'plan-price', plan.price));
+  }
+  headRow.append(th);
 }
 head.append(headRow);
+table.append(head);
 const body = el('tbody');
-// These are short descriptions, not replacements for the full terms below.
-// "Не указано" never asserts an undocumented exclusion.
-const rows = [
-  ['Наблюдение Виктории', 'В одном чате', 'Личный отчёт', 'Личный отчёт'],
-  ['Обратная связь', 'Ежедневно', '2 раза в неделю', 'Ежедневно'],
-  ['Корректировка техники', 'Каждая тренировка', 'До 10 видео в неделю', 'Не указано'],
-  ['Проверка техники', 'Каждая тренировка', '10–12 видео в неделю', 'Не указано'],
-  ['Дневник питания', 'Ежедневная проверка', 'Самостоятельно', 'Ежедневная проверка'],
-  ['Корректировка БЖУ', '12–14 дней', '14 дней', '12–14 дней'],
-  ['Индивидуальный протокол', 'Входит', 'Входит', 'Не указано'],
-  ['Групповые онлайн-тренировки', 'Не указано', 'Не указано', 'Входит'],
-  ['Видеоматериалы с техникой', 'Входит', 'Входит', 'Не указано']
-];
-// The Full technique statement is one original combined condition; combine
-// technique rows so the duplicate requested removed does not reappear.
-rows[2] = ['Техника тренировок', 'Каждая тренировка', 'Проверка 10–12 видео; корректировка до 10 видео в неделю', 'Не указано'];
-rows.splice(3, 1);
-for (const row of rows) {
-  const tr = el('tr');
-  const label = el('th', '', row[0]);
-  label.scope = 'row';
-  tr.append(label);
-  for (const value of row.slice(1)) {
-    const cell = el('td', value === 'Не указано' ? 'unspecified' : value === 'Входит' ? 'included-cell' : '', value);
-    tr.append(cell);
+function feature(text, status = 'included', tag = 'div') {
+  const line = el(tag, 'feature' + (status === 'excluded' ? ' excluded' : status === 'note' ? ' note' : ''));
+  if (status !== 'note') {
+    const mark = el('span', 'mark', status === 'excluded' ? '✕' : '✓');
+    mark.setAttribute('aria-label', status === 'excluded' ? 'Не входит' : 'Входит');
+    line.append(mark);
+  }
+  line.append(el('span', 'feature-text', text));
+  return line;
+}
+
+// Exact phrases from the current approved tariff data.
+const diaryExclusion = plans[1].no[2];
+const diaryParts = diaryExclusion.match(/^(.+?) \((.+)\)$/);
+if (!diaryParts) throw Error('Unexpected Light diary wording');
+function included(plan, index) { return feature(plans[plan].items[index]); }
+function appendRow(cells) {
+  const tr = el('tr', 'shared-row');
+  for (const children of cells) {
+    const td = el('td');
+    td.append(...children);
+    tr.append(td);
   }
   body.append(tr);
 }
-table.append(head,body);
-target.append(table);
-const all = el('div', 'common-benefits');
-all.append(el('h3', 'common-heading', 'Входит во все тарифы'));
-const commonList = el('ul','plan-features');
-for (const i of [5,8,9,10]) commonList.append(feature(plans[0].items[i]));
-all.append(commonList);
-target.append(all);
-const details = document.querySelector('#full-terms');
-for (const [index] of plans.entries()) details.append(disclosure(index, false));
+appendRow([[feature(plans[0].highlight)], [included(1,10)], [included(2,8)]]);
+// Match the full/light technique and protocol conditions without introducing
+// nonexistent Home benefits. Home's long live-training description spans these rows.
+const corePairs = [[[7],[3,6]], [[0],[0]], [[6],[5]]];
+for (const [i, pair] of corePairs.entries()) {
+  const tr = el('tr','shared-row');
+  for (const [p, indices] of pair.entries()) {
+    const td = el('td');
+    td.append(...indices.map(index=>included(p,index)));
+    tr.append(td);
+  }
+  if (i===0) {
+    const home = el('td','home-training-cell');
+    home.rowSpan = corePairs.length;
+    home.append(included(2,0));
+    tr.append(home);
+  }
+  body.append(tr);
+}
+appendRow([[included(0,3)],[included(1,2)],[included(2,3)]]);
+appendRow([[included(0,1)],[included(1,1)],[included(2,1)]]);
+appendRow([[included(0,2)],[feature(diaryParts[2],'note')],[included(2,2)]]);
+for (const row of [[5,4,4],[8,7,5],[9,8,6]]) {
+  appendRow(row.map((i,p)=>[included(p,i)]));
+}
+// Last shared benefit starts all three lists at exactly the same height.
+// Only Light continues with its four explicitly excluded conditions.
+const extraRow = el('tr','extras-row');
+for (const [p, plan] of plans.entries()) {
+  const td = el('td');
+  const list = el('ul','plan-features');
+  list.append(feature(plan.items[[10,9,7][p]],'included','li'));
+  for (const [i,text] of (plan.no || []).entries()) {
+    list.append(feature(i===2 ? diaryParts[1] : text,'excluded','li'));
+  }
+  td.append(list);
+  extraRow.append(td);
+}
+body.append(extraRow);
+table.append(body);
+track.append(table);
+
+const comparison = document.querySelector('#comparison');
+const nav = document.querySelector('.plan-nav');
+const tabs = [...document.querySelectorAll('[data-plan]')];
+const columns = [...headRow.children];
+const lists = [...extraRow.children].map(cell => cell.firstElementChild);
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const desktop = matchMedia('(min-width: 900px)');
+let activePlan = 0;
+let gesture = null;
+let heightTimer = 0;
+let moving = false;
+let lastWidth = comparison.clientWidth;
+const clampPlan = i => Math.max(0, Math.min(columns.length - 1, i));
+const pageTransform = i => 'translate3d(' + (-100 * i / columns.length) + '%,0,0)';
+function planHeight(index) {
+  return Math.ceil(lists[index].getBoundingClientRect().bottom - table.getBoundingClientRect().top + 1);
+}
+function fitHeight() {
+  if (desktop.matches) { comparison.style.height = ''; return; }
+  if (gesture?.axis === 'x' || moving) return;
+  const height = planHeight(activePlan);
+  if (height > 0) comparison.style.height = height + 'px';
+}
+function paintTabs() {
+  nav.style.setProperty('--active-plan', String(activePlan));
+  tabs.forEach((button, i) => button.setAttribute('aria-pressed', String(i === activePlan)));
+}
+function finishTransition() {
+  clearTimeout(heightTimer);
+  moving = false;
+  fitHeight();
+}
+function selectPlan(index, animate = true) {
+  index = clampPlan(index);
+  gesture = null;
+  clearTimeout(heightTimer);
+  if (desktop.matches) {
+    activePlan = index;
+    paintTabs();
+    moving = false;
+    track.style.transition = 'none';
+    track.style.transform = 'none';
+    comparison.style.height = '';
+    return;
+  }
+  moving = animate && !reducedMotion.matches;
+  if (moving) {
+    comparison.style.height = Math.max(planHeight(activePlan), planHeight(index), comparison.clientHeight) + 'px';
+  }
+  activePlan = index;
+  paintTabs();
+  track.style.transition = moving ? 'transform 260ms cubic-bezier(.22,.75,.22,1)' : 'none';
+  track.style.transform = pageTransform(index);
+  if (moving) heightTimer = setTimeout(finishTransition, 320);
+  else finishTransition();
+}
+function beginGesture(x, y, id, type) {
+  if (desktop.matches) return;
+  gesture = {x, y, id, type, axis:null, index:activePlan, time:performance.now(), offset:0};
+}
+function moveGesture(x, y, event) {
+  const g = gesture;
+  if (!g) return;
+  const dx = x - g.x, dy = y - g.y;
+  if (!g.axis) {
+    if (Math.max(Math.abs(dx), Math.abs(dy)) < 7) return;
+    if (Math.abs(dy) >= Math.abs(dx)) { gesture = null; return; }
+    g.axis = 'x';
+    g.offset = track.getBoundingClientRect().left - comparison.getBoundingClientRect().left;
+    clearTimeout(heightTimer);
+    moving = false;
+    track.style.transition = 'none';
+  }
+  if (event.cancelable) event.preventDefault();
+  const width = comparison.clientWidth;
+  const min = -clampPlan(g.index + 1) * width;
+  const max = -clampPlan(g.index - 1) * width;
+  const offset = Math.max(min, Math.min(max, g.offset + dx));
+  track.style.transform = 'translate3d(' + offset + 'px,0,0)';
+}
+function endGesture(x, cancelled = false) {
+  const g = gesture;
+  gesture = null;
+  if (!g || g.axis !== 'x') return;
+  const dx = x - g.x;
+  const elapsed = Math.max(1, performance.now() - g.time);
+  const threshold = Math.min(60, comparison.clientWidth * .17);
+  const advance = Math.abs(dx) >= threshold || (Math.abs(dx) >= 25 && Math.abs(dx) / elapsed >= .35);
+  // Flush the drag position before enabling the release transition.
+  track.getBoundingClientRect();
+  selectPlan(cancelled || !advance ? g.index : g.index + (dx < 0 ? 1 : -1));
+}
+// Touch Events explicitly cancel only horizontal drags. This avoids iOS
+// pointer cancellation and leaves vertical scrolling and pinch zoom native.
+comparison.addEventListener('touchstart', event => {
+  if (event.touches.length !== 1) { if (gesture) endGesture(gesture.x, true); return; }
+  const t = event.touches[0];
+  beginGesture(t.clientX, t.clientY, t.identifier, 'touch');
+}, {passive:true});
+comparison.addEventListener('touchmove', event => {
+  if (gesture?.type !== 'touch') return;
+  if (event.touches.length !== 1) { endGesture(gesture.x, true); return; }
+  const t = [...event.touches].find(t => t.identifier === gesture.id);
+  if (t) moveGesture(t.clientX, t.clientY, event);
+}, {passive:false});
+comparison.addEventListener('touchend', event => {
+  if (gesture?.type !== 'touch') return;
+  const t = [...event.changedTouches].find(t => t.identifier === gesture.id);
+  if (t) endGesture(t.clientX);
+}, {passive:true});
+comparison.addEventListener('touchcancel', () => {
+  if (gesture?.type === 'touch') endGesture(gesture.x, true);
+}, {passive:true});
+// Mouse drag uses a separate path; touch is never handled twice.
+comparison.addEventListener('mousedown', event => {
+  if (event.button !== 0 || event.sourceCapabilities?.firesTouchEvents) return;
+  beginGesture(event.clientX, event.clientY, 0, 'mouse');
+});
+window.addEventListener('mousemove', event => {
+  if (gesture?.type === 'mouse') moveGesture(event.clientX, event.clientY, event);
+});
+window.addEventListener('mouseup', event => {
+  if (gesture?.type === 'mouse') endGesture(event.clientX);
+});
+window.addEventListener('blur', () => { if (gesture?.type === 'mouse') endGesture(gesture.x, true); });
+tabs.forEach((button, index) => button.addEventListener('click', () => selectPlan(index)));
+track.addEventListener('transitionend', event => {
+  if (event.target === track && event.propertyName === 'transform' && !gesture) finishTransition();
+});
+function onArrow(event) {
+  if (desktop.matches) return;
+  if (!['ArrowLeft','ArrowRight'].includes(event.key)) return;
+  event.preventDefault();
+  selectPlan(activePlan + (event.key === 'ArrowRight' ? 1 : -1));
+}
+comparison.addEventListener('keydown', onArrow);
+nav.addEventListener('keydown', onArrow);
+window.addEventListener('resize', () => {
+  const width = comparison.clientWidth;
+  if (width !== lastWidth) { lastWidth = width; selectPlan(activePlan, false); }
+  else fitHeight();
+}, {passive:true});
+if ('ResizeObserver' in window) new ResizeObserver(fitHeight).observe(table);
+document.fonts?.ready.then(fitHeight);
+selectPlan(0, false);
 
 const managerLink = document.querySelector('#manager-link');
 if (managerLink && config.managerUrl.startsWith('https://')) {
