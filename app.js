@@ -108,6 +108,9 @@ for (const plan of plans) {
 head.append(headRow);
 table.append(head);
 const body = el('tbody');
+body.id = 'plan-conditions';
+const detailRows = [];
+let homeTrainingCell;
 function feature(text, status = 'included', tag = 'div') {
   const line = el(tag, 'feature' + (status === 'excluded' ? ' excluded' : status === 'note' ? ' note' : ''));
   if (status !== 'note') {
@@ -124,7 +127,7 @@ const diaryExclusion = plans[1].no[2];
 const diaryParts = diaryExclusion.match(/^(.+?) \((.+)\)$/);
 if (!diaryParts) throw Error('Unexpected Light diary wording');
 function included(plan, index) { return feature(plans[plan].items[index]); }
-function appendRow(cells) {
+function appendRow(cells, detail = false) {
   const tr = el('tr', 'shared-row');
   for (const children of cells) {
     const td = el('td');
@@ -132,6 +135,7 @@ function appendRow(cells) {
     tr.append(td);
   }
   body.append(tr);
+  if (detail) detailRows.push(tr);
 }
 appendRow([[feature(plans[0].highlight)], [included(1,10)], [included(2,8)]]);
 // Match the full/light technique and protocol conditions without introducing
@@ -147,16 +151,18 @@ for (const [i, pair] of corePairs.entries()) {
   if (i===0) {
     const home = el('td','home-training-cell');
     home.rowSpan = corePairs.length;
+    homeTrainingCell = home;
     home.append(included(2,0));
     tr.append(home);
   }
   body.append(tr);
+  if (i > 0) detailRows.push(tr);
 }
 appendRow([[included(0,3)],[included(1,2)],[included(2,3)]]);
-appendRow([[included(0,1)],[included(1,1)],[included(2,1)]]);
-appendRow([[included(0,2)],[feature(diaryParts[2],'note')],[included(2,2)]]);
+appendRow([[included(0,1)],[included(1,1)],[included(2,1)]], true);
+appendRow([[included(0,2)],[feature(diaryParts[2],'note')],[included(2,2)]], true);
 for (const row of [[5,4,4],[8,7,5],[9,8,6]]) {
-  appendRow(row.map((i,p)=>[included(p,i)]));
+  appendRow(row.map((i,p)=>[included(p,i)]), true);
 }
 // Last shared benefit starts all three lists at exactly the same height.
 // Only Light continues with its four explicitly excluded conditions.
@@ -172,6 +178,7 @@ for (const [p, plan] of plans.entries()) {
   extraRow.append(td);
 }
 body.append(extraRow);
+detailRows.push(extraRow);
 table.append(body);
 track.append(table);
 
@@ -206,6 +213,35 @@ comparison.addEventListener('keydown',event=>{
 });
 window.addEventListener('resize',syncTabs,{passive:true});
 syncTabs();
+
+// Reveal full conditions for all three tariffs together, so aligned rows
+// never become misaligned and the comparison keeps its original structure.
+const moreButton = document.querySelector('#toggle-plan-details');
+const moreLabel = document.querySelector('#toggle-plan-label');
+function setDetailsExpanded(expanded) {
+  const horizontalPosition = comparison.scrollLeft;
+  // The merged Home cell must span only the visible technique row in preview.
+  homeTrainingCell.rowSpan = expanded ? corePairs.length : 1;
+  for (const row of detailRows) row.hidden = !expanded;
+  moreButton.setAttribute('aria-expanded', String(expanded));
+  moreLabel.textContent = expanded ? 'Свернуть условия' : 'Подробнее о тарифах';
+  comparison.scrollLeft = horizontalPosition;
+  syncTabs();
+}
+if (moreButton && moreLabel) {
+  moreButton.addEventListener('click', () => {
+    const expanded = moreButton.getAttribute('aria-expanded') === 'true';
+    setDetailsExpanded(!expanded);
+    if (expanded) {
+      const rect = moreButton.getBoundingClientRect();
+      if (rect.top < 0 || rect.bottom > window.innerHeight) {
+        moreButton.scrollIntoView({block:'nearest',behavior:'instant'});
+      }
+    }
+  });
+  setDetailsExpanded(false);
+}
+
 
 const managerLink = document.querySelector('#manager-link');
 if (managerLink && config.managerUrl.startsWith('https://')) {
