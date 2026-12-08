@@ -296,3 +296,23 @@ footer{padding:18px 20px calc(22px + env(safe-area-inset-bottom))}
 /* On phones the three visible navigation buttons already name the plans.
    On desktop the navigation is hidden, so the table headings remain. */
 @media(max-width:899px){.comparison .plan-title{display:none}}
+
+/* Progressive disclosure within the approved comparison grid. */
+.plan-disclosure{
+  width:100%;min-height:54px;padding:14px 18px;
+  display:flex;align-items:center;justify-content:center;gap:12px;
+  border:0;border-top:1px solid rgba(255,255,255,.13);
+  border-radius:0 0 23px 23px;
+  color:var(--text);background:rgba(255,255,255,.045);
+  font-size:15px;line-height:1.4;font-weight:600;
+  transition:background .18s ease;
+}
+.plan-disclosure-chevron{
+  width:9px;height:9px;flex:none;margin-top:-4px;
+  border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;
+  transform:rotate(45deg);transition:transform .2s ease;
+}
+.plan-disclosure[aria-expanded=true] .plan-disclosure-chevron{transform:rotate(225deg);margin-top:4px}
+.plan-disclosure:focus-visible{outline-offset:-4px}
+@media(hover:hover){.plan-disclosure:hover{background:rgba(255,255,255,.095)}}
+@media(prefers-reduced-motion:reduce){.plan-disclosure,.plan-disclosure-chevron{transition:none}}
