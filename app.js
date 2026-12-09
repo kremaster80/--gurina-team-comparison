@@ -140,7 +140,7 @@ function appendRow(cells, detail = false) {
 appendRow([[feature(plans[0].highlight)], [included(1,10)], [included(2,8)]]);
 // Match the full/light technique and protocol conditions without introducing
 // nonexistent Home benefits. Home's long live-training description spans these rows.
-const corePairs = [[[7],[3,6]], [[0],[0]], [[6],[5]]];
+const corePairs = [[[7],[6]], [[0],[0]], [[6],[5]]];
 for (const [i, pair] of corePairs.entries()) {
   const tr = el('tr','shared-row');
   for (const [p, indices] of pair.entries()) {
